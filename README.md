@@ -65,7 +65,7 @@ Needs `magick` (ImageMagick) and `exiftool` installed.
 
 ```sh
 npm install
-npm run dev       # http://localhost:4321/portfolio-website/
+npm run dev       # http://localhost:4321/
 npm run check     # type-check
 npm run build     # output in dist/
 ```

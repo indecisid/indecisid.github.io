@@ -1,6 +1,6 @@
 // One place for links and nav, so every layout agrees.
 
-/** Prefix an internal path with the deploy base ("/portfolio-website/"). */
+/** Prefix an internal path with the deploy base ("/" now; kept so a sub-path deploy still works). */
 export function url(path = ""): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "")
   const clean = path.replace(/^\//, "")
@@ -14,7 +14,7 @@ export const nav = [
 ]
 
 export const links = {
-  github: "https://github.com/sidd233",
+  github: "https://github.com/indecisid",
 }
 
 export function formatDate(date: Date): string {

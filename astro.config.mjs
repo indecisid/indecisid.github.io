@@ -1,11 +1,10 @@
 // @ts-check
 import { defineConfig } from "astro/config"
 
-// GitHub Pages serves this repo at https://sidd233.github.io/portfolio-website/.
-// When a custom domain is added, change `site` to it and delete `base`.
+// GitHub Pages serves the repo named indecisid.github.io at the root of
+// https://indecisid.github.io/. With a custom domain later, change `site` to it.
 export default defineConfig({
-  site: "https://sidd233.github.io",
-  base: "/portfolio-website",
+  site: "https://indecisid.github.io",
   trailingSlash: "always",
   image: {
     // Images in posts get several sizes (srcset), so phones download small files.
