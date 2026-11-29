@@ -1,0 +1,26 @@
+// One place for links and nav, so every layout agrees.
+
+/** Prefix an internal path with the deploy base ("/portfolio-website/"). */
+export function url(path = ""): string {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "")
+  const clean = path.replace(/^\//, "")
+  return clean ? `${base}/${clean}` : `${base}/`
+}
+
+// Only list pages that exist. Add sections here as they ship.
+export const nav = [
+  { label: "home", href: url() },
+  { label: "blog", href: url("blog/") },
+]
+
+export const links = {
+  github: "https://github.com/sidd233",
+}
+
+export function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+}

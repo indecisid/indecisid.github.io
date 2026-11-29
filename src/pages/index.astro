@@ -1,0 +1,20 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro"
+import { links, url } from "../lib/site"
+---
+
+<BaseLayout title="sid">
+  <h1>sid</h1>
+
+  <!-- CHECKPOINT (Sid): replace this comment with a few lines in your own voice:
+       who you are and what you're into right now. No filler. -->
+
+  <ul>
+    <li>
+      <a href={url("blog/")}>blog</a>
+    </li>
+    <li>
+      <a href={links.github}>github</a>
+    </li>
+  </ul>
+</BaseLayout>

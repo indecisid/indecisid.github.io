@@ -1,0 +1,41 @@
+---
+// The Blog's own look goes here. Other sections get their own layout file.
+import BaseLayout from "./BaseLayout.astro"
+
+interface Props {
+  title: string
+  description?: string
+}
+
+const { title, description } = Astro.props
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="blog">
+    <slot />
+  </div>
+</BaseLayout>
+
+<style>
+  .blog :global(article h1) {
+    font-size: 2rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .blog :global(article img) {
+    margin: 1.5rem 0;
+    border-radius: 2px;
+  }
+
+  .blog :global(article pre) {
+    overflow-x: auto;
+    padding: 1rem;
+    font-size: 0.9rem;
+  }
+
+  .blog :global(article blockquote) {
+    margin-left: 0;
+    padding-left: 1rem;
+    border-left: 3px solid var(--accent);
+  }
+</style>

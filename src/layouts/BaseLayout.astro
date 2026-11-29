@@ -1,0 +1,46 @@
+---
+// The shell every page shares: head, nav, base styles.
+// What stays "the same everywhere" (DESIGN.md) belongs in here.
+import "../styles/base.css"
+import { nav } from "../lib/site"
+
+interface Props {
+  title: string
+  description?: string
+}
+
+const { title, description = "Sid's corner of the internet." } = Astro.props
+const pageTitle = title === "sid" ? title : `${title} · sid`
+const current = Astro.url.pathname
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(current, Astro.site)} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <slot name="head" />
+  </head>
+  <body>
+    <div class="shell">
+      <nav class="site-nav" aria-label="Main">
+        {nav.map((item) => (
+          <a
+            href={item.href}
+            aria-current={current === item.href ? "page" : undefined}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+      <main>
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>
