@@ -1,0 +1,233 @@
+/* The admin portal (src/pages/admin/). Plain and functional; builds on base.css. */
+
+/* Our display rules (buttons, rows) must not beat the hidden attribute. */
+.admin [hidden] {
+  display: none !important;
+}
+
+.admin .shell {
+  max-width: 48rem;
+}
+
+.admin-header {
+  display: flex;
+  gap: 1.25rem;
+  align-items: baseline;
+  margin-bottom: 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+}
+
+.admin-header #signout {
+  margin-left: auto;
+}
+
+.admin label {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.admin input:not([type="checkbox"]):not([type="file"]),
+.admin textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--bg) 92%, var(--fg));
+  border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
+  border-radius: 4px;
+}
+
+.admin textarea {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.admin .check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.admin .row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
+}
+
+.admin .prefix {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.admin .small {
+  font-size: 0.85rem;
+}
+
+.admin button,
+.admin .button {
+  display: inline-block;
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--bg);
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  border-radius: 4px;
+  cursor: pointer;
+  margin: 0;
+}
+
+.admin button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.admin button.quiet,
+.admin .button.quiet {
+  color: var(--fg);
+  background: transparent;
+}
+
+.admin button.danger {
+  color: var(--accent);
+  background: transparent;
+  border-color: var(--accent);
+}
+
+.admin button.link {
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-align: left;
+}
+
+.admin .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 1.5rem 0;
+}
+
+.admin .actions #delete {
+  margin-left: auto;
+}
+
+.admin input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.admin .dropzone {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.5rem;
+  text-align: center;
+  border: 2px dashed color-mix(in srgb, var(--fg) 30%, transparent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dropzone.over,
+.dropzone:focus-within {
+  border-color: var(--accent);
+}
+
+.status {
+  white-space: pre-line;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--muted);
+  background: color-mix(in srgb, var(--bg) 90%, var(--fg));
+}
+
+.status.error {
+  border-color: var(--accent);
+}
+
+.status.ok {
+  border-color: #2e8b57;
+}
+
+.post-list,
+.image-list {
+  list-style: none;
+  padding: 0;
+}
+
+.post-list li {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+}
+
+.post-list .date {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-width: 6.5rem;
+}
+
+.post-list li > :last-child {
+  margin-left: auto;
+}
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  color: var(--muted);
+}
+
+.image-list li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.image-list img,
+.image-list .thumb {
+  width: 3rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+
+.image-list code {
+  flex: 1;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.image-list button {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+fieldset {
+  margin: 1.5rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 20%, transparent);
+  border-radius: 4px;
+}
+
+@media (max-width: 36rem) {
+  .admin .row {
+    grid-template-columns: 1fr;
+  }
+}

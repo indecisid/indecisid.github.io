@@ -15,6 +15,8 @@ export const nav = [
 
 export const links = {
   github: "https://github.com/indecisid",
+  /** owner/name of this site's repository: the admin portal commits here. */
+  repo: "indecisid/indecisid.github.io",
 }
 
 export function formatDate(date: Date): string {

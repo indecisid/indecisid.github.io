@@ -1,0 +1,189 @@
+---
+// The admin portal. A static page: all the work happens in the browser
+// (src/lib/admin/app.ts), talking to GitHub with the user's own token.
+// Anyone can load this page, but without a token that can push to the repo it
+// can't do anything. Not linked from the nav, and kept out of search engines.
+import "../../styles/base.css"
+import "../../styles/admin.css"
+import { url } from "../../lib/site"
+
+// Only the page's own script may run, and it may only talk to GitHub's API.
+// (Dev mode injects inline scripts, so the policy is for the built site only.)
+const csp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "connect-src https://api.github.com",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ")
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {import.meta.env.PROD && (
+      <meta http-equiv="Content-Security-Policy" content={csp} />
+    )}
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>admin · sid</title>
+  </head>
+  <body class="admin">
+    <div class="shell">
+      <header class="admin-header">
+        <a href={url()}>site</a>
+        <span class="muted">admin</span>
+        <a id="deploys" target="_blank" rel="noopener">
+          deploys
+        </a>
+        <button id="signout" type="button" class="link" hidden>
+          sign out
+        </button>
+      </header>
+
+      <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+      <noscript>
+        <p>The admin portal needs JavaScript.</p>
+      </noscript>
+
+      <section id="signin" hidden>
+        <h1>Sign in</h1>
+        <p>
+          Use a GitHub <strong>fine-grained personal access token</strong> with
+          access to only this site's repository and{" "}
+          <strong>Contents: read and write</strong>.
+          <a
+            href="https://github.com/settings/personal-access-tokens/new"
+            target="_blank"
+            rel="noopener"
+          >
+            Make one on GitHub
+          </a>
+          .
+        </p>
+        <form id="signin-form">
+          <label>
+            Token
+            <input
+              id="token"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <label class="check">
+            <input id="remember" type="checkbox" />
+            Remember on this device
+          </label>
+          <button type="submit">Sign in</button>
+        </form>
+        <p class="muted small">
+          The token stays in this browser and is only sent to GitHub. Without
+          "remember", it's forgotten when you close the tab.
+        </p>
+      </section>
+
+      <section id="list" hidden>
+        <h1>Posts</h1>
+        <div class="actions">
+          <button id="new-post" type="button">
+            New post
+          </button>
+          <button id="refresh" type="button" class="quiet">
+            Refresh
+          </button>
+        </div>
+        <label id="dropzone" class="dropzone">
+          <strong>Upload from Obsidian</strong>
+          <span class="muted">
+            Drop a note (.md) and its photos here, or click to pick them.
+          </span>
+          <input
+            id="upload"
+            type="file"
+            multiple
+            accept=".md,text/markdown,image/*"
+          />
+        </label>
+        <ul id="posts" class="post-list"></ul>
+      </section>
+
+      <section id="editor" hidden>
+        <h1 id="editor-heading">New post</h1>
+        <form id="editor-form">
+          <label>
+            Title <input id="title" required />
+          </label>
+          <div class="row">
+            <label>
+              Date <input id="date" placeholder="YYYY-MM-DD" required />
+            </label>
+            <label>
+              URL <span class="prefix muted">/blog/</span>
+              <input id="slug" spellcheck="false" />
+            </label>
+          </div>
+          <label>
+            Description{" "}
+            <span class="muted small">(one line, for link previews)</span>
+            <input id="description" />
+          </label>
+          <label>
+            Tags <span class="muted small">(comma separated)</span>{" "}
+            <input id="tags" />
+          </label>
+          <label class="check">
+            <input id="draft" type="checkbox" />
+            Draft: saved, but not on the site
+          </label>
+
+          <label for="body">
+            Text{" "}
+            <span class="muted small">
+              (Markdown and Obsidian syntax; %% comments %% are removed on save)
+            </span>
+          </label>
+          <textarea id="body" rows="22" spellcheck="true"></textarea>
+
+          <fieldset>
+            <legend>Images</legend>
+            <ul id="images" class="image-list"></ul>
+            <label class="button quiet">
+              Add images
+              <input id="add-images" type="file" multiple accept="image/*" />
+            </label>
+            <p class="muted small">
+              Photos are resized and stripped of all metadata (including
+              location) before upload.
+            </p>
+          </fieldset>
+
+          <div class="actions">
+            <button id="save" type="submit">
+              Save
+            </button>
+            <button id="cancel" type="button" class="quiet">
+              Cancel
+            </button>
+            <a id="view-live" target="_blank" rel="noopener" hidden>
+              view on site
+            </a>
+            <button id="delete" type="button" class="danger" hidden>
+              Delete post
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script>
+      import "../../lib/admin/app.ts"
+    </script>
+  </body>
+</html>

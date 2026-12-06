@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url"
 import { slug as headingSlug } from "github-slugger"
 import katex from "katex"
 import { defineMdastPlugin } from "satteri"
+import { slugify } from "../slug.ts"
 
 export interface MdNode {
   type: string
@@ -44,15 +45,7 @@ export interface ObsidianOptions {
 
 const IMAGE_EXTS = /\.(avif|gif|heic|heif|jpe?g|png|svg|webp)$/i
 
-/** The same rule the admin portal uses to turn a title into a URL. */
-export function slugify(s: string): string {
-  return s
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-}
+export { slugify }
 
 function escapeHtml(s: string): string {
   return s

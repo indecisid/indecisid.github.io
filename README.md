@@ -3,7 +3,41 @@
 Static site built with [Astro](https://astro.build). No client-side JavaScript; pages are plain HTML and CSS.
 Deployed to GitHub Pages on every push to `main`.
 
-## Publishing from Obsidian
+## Admin portal
+
+Write, upload and manage posts from any browser at **https://indecisid.github.io/admin/**. No server: the page
+talks to GitHub directly, and every save is one commit on `main`, which deploys like any other push.
+
+**Sign in** with a GitHub fine-grained personal access token
+([make one](https://github.com/settings/personal-access-tokens/new)):
+
+- Repository access: **Only select repositories** → `indecisid.github.io`
+- Permissions: **Contents: Read and write** (Metadata: read-only is added automatically)
+- Expiry: your call; when it expires, make a new one and sign in again
+
+The token stays in your browser (only sent to GitHub). Tick "remember on this device" to skip signing in next time.
+
+**What it does**
+
+- **Upload from Obsidian:** drop a note (`.md`) and its photos. It keeps the public properties (title, date,
+  description, tags, draft, slug), drops the rest, removes `%% comments %%`, reads the date from your header line,
+  and renames photos to clean names. You review it in the editor before saving.
+- **New post / edit:** title, date, URL, description, tags, draft, the text (Markdown + Obsidian syntax), images.
+  Changing the URL of a published post moves it.
+- **Delete:** removes the post and its images.
+- **Photos** are resized to at most 2400px and re-encoded in the browser, which drops all metadata (including GPS),
+  then checked byte by byte before upload. CI checks again before deploying. HEIC only works from Safari.
+
+If the site changed since you opened the page (a push from your laptop, say), saving refuses and asks you to reload,
+so nothing is overwritten. The "deploys" link shows the deploy run for each save.
+
+The code is in `src/lib/admin/` (`app.ts` the UI, `convert.ts` the note conversion, `images.ts` the photo
+cleaning, `github.ts` the commits) and `src/pages/admin/index.astro`.
+
+## Publishing from Obsidian (old way, to be removed)
+
+> **Don't mix this with the admin portal.** This script mirrors `~/notes/site`: any post that isn't a note there
+> is **deleted** on the next publish, including posts made in the portal.
 
 1. Write a note in `~/notes/site/<section>/`. The folder decides the page. Right now the only section is `blog/`.
 2. Press **Ctrl+Alt+P** (from anywhere), or run `npm run publish` in a terminal.
@@ -107,5 +141,5 @@ Not supported yet: Mermaid diagrams (shown as code) and embedding one note in an
 ### Adding a section
 
 1. Add a collection in `src/content.config.ts` (copy `blog`).
-2. Map its folder in `SECTIONS` in `scripts/publish.ts`.
+2. In the admin portal, `SECTION` in `src/lib/admin/app.ts` (it edits one section for now).
 3. Add a layout and pages under `src/pages/<section>/`, and a nav entry in `src/lib/site.ts`.
