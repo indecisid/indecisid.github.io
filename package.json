@@ -11,11 +11,18 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "test": "node --test tests/",
+    "check:images": "node scripts/check-images.ts",
+    "doctor": "node scripts/doctor.mjs",
     "publish": "node scripts/publish.ts",
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.10",
     "astro": "^7.4.13",
+    "github-slugger": "^2.0.0",
+    "katex": "^0.19.1",
+    "satteri": "^0.11.7",
     "sharp": "^0.35.6",
     "yaml": "^2.9.1"
   },

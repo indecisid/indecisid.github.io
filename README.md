@@ -63,17 +63,46 @@ Needs `magick` (ImageMagick) and `exiftool` installed.
 
 ## Working on the site
 
+Needs Node 24 or newer (the version is in `.nvmrc`; with nvm, run `nvm use`).
+
 ```sh
-npm install
+npm ci            # install exactly what package-lock.json says
+npm run doctor    # is this machine set up right? says how to fix anything that isn't
 npm run dev       # http://localhost:4321/
+npm test          # Markdown rendering tests
 npm run check     # type-check
 npm run build     # output in dist/
 ```
 
+Every push to `main` runs the same checks on GitHub (`.github/workflows/deploy.yml`) before deploying:
+image metadata, tests, type-check. A failing check means nothing is deployed.
+
 - Shared shell (nav, head, base styles): `src/layouts/BaseLayout.astro`, `src/styles/base.css`
+- Styles for anything written in Markdown: `src/styles/markdown.css`
 - Blog look: `src/layouts/BlogLayout.astro`
 - Nav and links: `src/lib/site.ts`
 - Content schema: `src/content.config.ts`
+
+### Writing posts
+
+A post is `src/content/<section>/<slug>/index.md`, with its images in the same folder. Posts can use Obsidian
+syntax; it is rendered at build time by `src/lib/markdown/obsidian.ts`:
+
+| Write                              | Get                                                       |
+| ---------------------------------- | --------------------------------------------------------- |
+| `%% note to self %%`               | removed, even across paragraphs                           |
+| `==text==`                         | highlighted                                               |
+| `[[Post Title]]`, `[[Post\|text]]` | a link if that post is published, plain text if not       |
+| `![[photo.jpg\|alt text]]`         | the image from the post's folder (`\|300` sets a width)   |
+| `> [!note] Title`                  | a callout; `[!tip]-` starts folded, `[!tip]+` starts open |
+| `text^[a note]`                    | a footnote                                                |
+| `#tag`                             | a styled tag                                              |
+| `$x^2$`, `$$...$$`                 | math (MathML: no extra CSS, fonts or JavaScript)          |
+
+Not supported yet: Mermaid diagrams (shown as code) and embedding one note in another (shown as its name).
+
+**Photos must have no metadata.** The repo is public, and a photo's EXIF can include where it was taken.
+`npm run check:images` fails if any image still has EXIF, GPS, XMP or IPTC data, and the deploy runs it too.
 
 ### Adding a section
 

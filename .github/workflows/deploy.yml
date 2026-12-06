@@ -1,34 +1,57 @@
-# Every push to main builds the site and deploys it to GitHub Pages.
+# Every push to main checks the site, builds it and deploys it to GitHub Pages.
+# Pull requests (and the admin portal's drafts, later) get the checks only.
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions".
 name: Deploy
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Only one deploy at a time; a newer push cancels an older one still waiting.
+# Only one run per branch at a time; a newer push cancels an older one.
 concurrency:
-  group: pages
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The repo is public: never deploy a photo that still has GPS/EXIF data.
+      - run: npm run check:images
+      - run: npm test
+      - run: npm run check
+
+  build:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: withastro/action@v6
         with:
-          node-version: 24
+          node-version: 24 # keep in step with .nvmrc
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
