@@ -11,7 +11,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/**/*.test.ts\"",
     "check:images": "node scripts/check-images.ts",
     "doctor": "node scripts/doctor.mjs",
     "publish": "node scripts/publish.ts",

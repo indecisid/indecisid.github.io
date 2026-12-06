@@ -28,6 +28,10 @@ say so and suggest a commit message.
 - Node comes from nvm, which non-interactive shells don't load. Run commands as `. ~/.nvm/nvm.sh >/dev/null; npm ...`.
   Don't add `nvm use`: `.nvmrc` says 24, which may not be installed; the default Node (24 or newer) is fine.
 - Before saying something works: `npm run doctor`, `npm test`, `npm run check`, and `npm run build` for page changes.
+- CI runs Node 24 (`.nvmrc`); this laptop runs 26. Anything that passed locally can still fail in CI, so also run
+  the checks on 24: `npx -y node@24 --test "tests/**/*.test.ts"`, `npx -y node@24 scripts/check-images.ts`,
+  `npx -y node@24 node_modules/astro/bin/astro.mjs check` (and `build`). After the user pushes, check the
+  deploy with `gh run list --limit 3`; on failure, `gh run view <id> --log-failed`.
 - The repo is public. Never commit secrets, personal data, or photos with metadata.
 - No client-side JavaScript unless there's a clear reason. Plain HTML and CSS.
 - Keep README.md current when commands or workflows change.

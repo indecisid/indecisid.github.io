@@ -9,7 +9,9 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
 - **Built:** home page (placeholder intro), blog index + post pages, Obsidian-flavoured Markdown rendering
   (`src/lib/markdown/obsidian.ts`, 11 tests passing), image metadata check, `npm run doctor` setup check,
   CI that runs checks on PRs and deploys `main` to GitHub Pages.
-- **Admin portal built, not yet committed or tried for real** (2026-12-06): `/admin/`, code in `src/lib/admin/`.
+- **Deploys were failing** since `88145a9`: `npm test` passed a folder, which Node 24 (CI) can't run. Fixed in
+  `package.json` (uncommitted); verified on Node 24. Until it's pushed, the live site is from before 2026-12-06.
+- **Admin portal committed (`5e5971b`), not yet tried for real** (2026-12-06): `/admin/`, code in `src/lib/admin/`.
   Sign in with a fine-grained GitHub token; upload Obsidian notes, create/edit/delete posts, photos cleaned in
   the browser. 27 tests pass (conversion, metadata detection, commits against a fake GitHub); photo cleaning
   verified in headless Firefox. Never exercised against the real repo: the first real save is Sid's.
@@ -17,7 +19,7 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
 
 ## Next up
 
-1. Sid: commit + push the portal, make a token (README → Admin portal), and try it for real: one new post, one
+1. Sid: push the test-command fix and check the deploy goes green. Then make a token (README → Admin portal), and try it for real: one new post, one
    Obsidian upload with a photo, one edit, one delete. Fix whatever breaks.
 2. Once that works, delete the Obsidian publish flow: `scripts/publish.ts`, `scripts/publish-shortcut.sh`,
    the Ctrl+Alt+P GNOME shortcut, the `publish` npm script and its README section. Until then, don't use both:
@@ -52,9 +54,11 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
 
 ## Log
 
+- **2026-12-06:** CI deploys failing since `88145a9` because `node --test tests/` doesn't work on Node 24. Changed
+  to a glob; added "check on Node 24" rule to `CLAUDE.md`. Not committed.
 - **2026-12-06:** Built the admin portal (`src/pages/admin/`, `src/lib/admin/`, `src/styles/admin.css`,
   `tests/admin.test.ts`), moved `slugify` to `src/lib/slug.ts`, added `links.repo` to `site.ts`, README section.
-  Not committed.
+  Committed by Sid as `5e5971b`. Deploy failed (see entry above).
 - **2026-12-06** (`39f6abf`): Marked both test posts `draft: true`. Fixed the Node command in `CLAUDE.md`.
   Added the "user commits, Claude never does" rule.
 - **2026-12-06** (`88145a9`): Obsidian Markdown rendering (callouts, wikilinks, embeds, highlights, footnotes, tags,
