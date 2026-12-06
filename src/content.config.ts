@@ -2,10 +2,9 @@ import { defineCollection } from "astro:content"
 import { glob } from "astro/loaders"
 import { z } from "astro/zod"
 
-// Each section is one collection. Notes land here through `npm run publish`:
-//   ~/notes/site/blog/my-post.md  ->  src/content/blog/my-post/index.md
-// Add the next section (adventures, games, ...) the same way, and map its
-// folder in scripts/publish.ts.
+// Each section is one collection. A post is src/content/<section>/<slug>/index.md,
+// with its images next to it; the admin portal (src/lib/admin/) writes them.
+// Add the next section (adventures, games, ...) the same way.
 
 const blog = defineCollection({
   loader: glob({
