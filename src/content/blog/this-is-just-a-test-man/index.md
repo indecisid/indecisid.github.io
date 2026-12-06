@@ -1,5 +1,5 @@
 ---
-title: this is just a test man
+title: this is just a test editing the title
 date: 2026-12-06
 description: blog testing 1 2 3
 tags:
