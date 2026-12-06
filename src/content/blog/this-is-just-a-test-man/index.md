@@ -6,7 +6,6 @@ tags:
   - test
   - admin
   - not-related
-draft: true
 ---
 
 # hello 
