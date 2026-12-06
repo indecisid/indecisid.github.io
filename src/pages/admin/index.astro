@@ -7,14 +7,15 @@ import "../../styles/base.css"
 import "../../styles/admin.css"
 import { url } from "../../lib/site"
 
-// Only the page's own script may run, and it may only talk to GitHub's API.
+// Only the page's own script may run, and it may only talk to GitHub's API
+// (and this site, to check when a preview or post has been deployed).
 // (Dev mode injects inline scripts, so the policy is for the built site only.)
 const csp = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
-  "connect-src https://api.github.com",
+  "connect-src 'self' https://api.github.com",
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ")
@@ -102,7 +103,8 @@ const csp = [
         <label id="dropzone" class="dropzone">
           <strong>Upload from Obsidian</strong>
           <span class="muted">
-            Drop a note (.md) and its photos here, or click to pick them.
+            Drop a note (.md) with its photos, or with your vault folder and its
+            photos are found for you. Or click to pick files.
           </span>
           <input
             id="upload"
@@ -138,10 +140,7 @@ const csp = [
             Tags <span class="muted small">(comma separated)</span>{" "}
             <input id="tags" />
           </label>
-          <label class="check">
-            <input id="draft" type="checkbox" />
-            Draft: saved, but not on the site
-          </label>
+          <p id="post-state" class="post-state"></p>
 
           <label for="body">
             Text{" "}
@@ -153,6 +152,17 @@ const csp = [
 
           <fieldset>
             <legend>Images</legend>
+            <div id="missing" class="missing" hidden>
+              <p id="missing-text"></p>
+              <label class="button">
+                Find in a folder…
+                <input id="find-folder" type="file" multiple />
+              </label>
+              <span class="muted small">
+                Pick your vault (or its assets folder): only the missing images
+                are read.
+              </span>
+            </div>
             <ul id="images" class="image-list"></ul>
             <label class="button quiet">
               Add images
@@ -165,11 +175,20 @@ const csp = [
           </fieldset>
 
           <div class="actions">
-            <button id="save" type="submit">
-              Save
+            <button id="save" type="submit" class="quiet">
+              Save draft
+            </button>
+            <button id="preview" type="button" class="quiet">
+              Preview
+            </button>
+            <button id="publish" type="button">
+              Publish
+            </button>
+            <button id="unpublish" type="button" class="quiet" hidden>
+              Unpublish
             </button>
             <button id="cancel" type="button" class="quiet">
-              Cancel
+              Close
             </button>
             <a id="view-live" target="_blank" rel="noopener" hidden>
               view on site

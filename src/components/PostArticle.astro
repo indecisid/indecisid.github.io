@@ -1,0 +1,23 @@
+---
+// One post, as the live page and the draft preview both show it.
+import type { CollectionEntry } from "astro:content"
+import { render } from "astro:content"
+import { formatDate } from "../lib/site"
+
+interface Props {
+  post: CollectionEntry<"blog">
+}
+
+const { post } = Astro.props
+const { Content } = await render(post)
+---
+
+<article>
+  <h1>{post.data.title}</h1>
+  <p class="muted">
+    <time datetime={post.data.date.toISOString()}>
+      {formatDate(post.data.date)}
+    </time>
+  </p>
+  <Content />
+</article>

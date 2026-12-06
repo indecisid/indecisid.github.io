@@ -1,6 +1,11 @@
-// The admin portal at /admin/: sign in with a GitHub token, then add, upload,
-// edit and delete posts. Each save is one commit; the deploy workflow publishes it.
-// Runs only in the browser. Markup lives in src/pages/admin/index.astro.
+// The admin portal at /admin/: sign in with a GitHub token, then write, upload,
+// preview, publish and delete posts. Each save is one commit; the deploy
+// workflow builds and publishes it. Runs only in the browser. Markup lives in
+// src/pages/admin/index.astro.
+//
+// Every post starts as a draft: Save draft -> Preview -> Publish.
+// Drafts are built to /preview/<slug>/ (src/pages/preview/), so a preview looks
+// exactly like the published post.
 
 import { links, url } from "../site.ts"
 import { slugify } from "../slug.ts"
@@ -25,6 +30,8 @@ import { cleanImage } from "./images.ts"
 const SECTION = "blog"
 const PREFIX = `src/content/${SECTION}/`
 const TOKEN_KEY = "site-admin-token"
+/** How long to wait for a deploy before giving up (it usually takes 1-2 minutes). */
+const DEPLOY_TIMEOUT_MS = 8 * 60 * 1000
 
 interface Post {
   slug: string
@@ -40,14 +47,20 @@ interface PendingImage {
 }
 
 interface Draft {
-  /** Slug as it is in the repo; null for a new post. */
+  /** Slug as it is in the repo; null for a post that hasn't been saved yet. */
   original: string | null
+  /** Is the saved version live on the site? */
+  published: boolean
   files: RepoFile[]
   pending: Map<string, PendingImage>
   /** Uploaded file name -> clean name, so re-adding the same photo doesn't duplicate it. */
   uploadedNames: Map<string, string>
   removed: Set<string>
   dirty: boolean
+  /** Commit whose preview has been opened; Publish nudges if it's not the latest save. */
+  previewed: string | null
+  /** Commit of the last save from this editor. */
+  saved: string | null
 }
 
 // --- DOM helpers ----------------------------------------------------------------
@@ -124,6 +137,8 @@ async function busy<T>(
   }
 }
 
+const baseName = (p: string) => (p.split("/").pop() ?? p).toLowerCase()
+
 // --- state --------------------------------------------------------------------------
 
 const [owner, repoName] = links.repo.split("/")
@@ -131,10 +146,11 @@ let repo: Repo | null = null
 let head = ""
 let posts: Post[] = []
 let draft: Draft | null = null
+/** Bumped to cancel a deploy wait when the user moves on. */
+let waitGeneration = 0
 
-function liveUrl(slug: string) {
-  return new URL(url(`${SECTION}/${slug}/`), location.origin).href
-}
+const livePath = (slug: string) => url(`${SECTION}/${slug}/`)
+const previewPath = (slug: string) => url(`preview/${slug}/`)
 
 // --- sign in ------------------------------------------------------------------------
 
@@ -149,6 +165,7 @@ async function signIn(token: string, remember: boolean) {
   if (remember) localStorage.setItem(TOKEN_KEY, token)
   else localStorage.removeItem(TOKEN_KEY)
   await loadPosts()
+  show("list")
 }
 
 function signOut() {
@@ -157,6 +174,7 @@ function signOut() {
   sessionStorage.removeItem(TOKEN_KEY)
   repo = null
   draft = null
+  waitGeneration++
   clearSay()
   $<HTMLInputElement>("token").value = ""
   show("signin")
@@ -170,8 +188,9 @@ async function loadPosts(commit?: string) {
   head = listed.commit
   const bySlug = new Map<string, RepoFile[]>()
   for (const f of listed.files) {
-    const slug = f.path.slice(PREFIX.length).split("/")[0]
-    if (!f.path.slice(PREFIX.length).includes("/")) continue // e.g. .gitkeep
+    const rest = f.path.slice(PREFIX.length)
+    if (!rest.includes("/")) continue // e.g. .gitkeep
+    const slug = rest.split("/")[0]
     bySlug.set(slug, [...(bySlug.get(slug) ?? []), f])
   }
   const loaded = await Promise.all(
@@ -189,7 +208,6 @@ async function loadPosts(commit?: string) {
         new Date(b.front.date).getTime() - new Date(a.front.date).getTime()
     )
   renderList()
-  show("list")
 }
 
 function renderList() {
@@ -198,6 +216,8 @@ function renderList() {
     list.replaceChildren(h("p", { class: "muted" }, "No posts yet."))
     return
   }
+  const link = (href: string, text: string) =>
+    h("a", { href, target: "_blank", rel: "noopener", class: "muted" }, text)
   list.replaceChildren(
     ...posts.map((p) =>
       h(
@@ -209,18 +229,16 @@ function renderList() {
           { type: "button", class: "link", onclick: () => openEditor(p) },
           p.front.title
         ),
-        p.front.draft
-          ? h("span", { class: "badge" }, "draft")
-          : h(
-              "a",
-              {
-                href: liveUrl(p.slug),
-                target: "_blank",
-                rel: "noopener",
-                class: "muted",
-              },
-              "view"
-            )
+        h(
+          "span",
+          { class: "links" },
+          p.front.draft
+            ? h("span", { class: "badge" }, "draft")
+            : h("span", { class: "badge live" }, "live"),
+          p.front.draft
+            ? link(previewPath(p.slug), "preview")
+            : link(livePath(p.slug), "view")
+        )
       )
     )
   )
@@ -236,31 +254,59 @@ function openEditor(
   prefill?: { slug: string; front: PostFront; body: string }
 ) {
   clearSay()
+  waitGeneration++
   draft = {
     original: post?.slug ?? null,
+    published: post ? post.front.draft !== true : false,
     files: post?.files ?? [],
     pending: new Map(),
     uploadedNames: new Map(),
     removed: new Set(),
     dirty: false,
+    previewed: null,
+    saved: null,
   }
-  const front = prefill?.front ?? post?.front ?? { title: "", date: today() }
+  const front = prefill?.front ??
+    post?.front ?? { title: "", date: today(), draft: true }
   field("title").value = front.title
   field("date").value = front.date
   field("description").value = front.description ?? ""
   field("tags").value = (front.tags ?? []).join(", ")
-  field<HTMLInputElement>("draft").checked = front.draft === true
   field("slug").value = prefill?.slug ?? post?.slug ?? ""
   delete field("slug").dataset.touched
   field("body").value = prefill?.body ?? post?.body ?? ""
-  $("editor-heading").textContent = post
-    ? `Edit: ${post.front.title}`
-    : "New post"
-  $("delete").hidden = !post
-  $("view-live").hidden = !post || post.front.draft === true
-  if (post) $<HTMLAnchorElement>("view-live").href = liveUrl(post.slug)
+  $("editor-heading").textContent = post ? post.front.title : "New post"
+  renderState()
   renderImages()
   show("editor")
+}
+
+/** Buttons and the state line follow whether the post is a draft or live. */
+function renderState() {
+  if (!draft) return
+  const d = draft
+  const live = d.published
+  $("save").textContent = live ? "Save" : "Save draft"
+  $("preview").hidden = live
+  $("publish").hidden = live
+  $("unpublish").hidden = !live
+  $("delete").hidden = !d.original
+  const view = $<HTMLAnchorElement>("view-live")
+  view.hidden = !d.original
+  if (d.original) {
+    view.href = live ? livePath(d.original) : previewPath(d.original)
+    view.textContent = live ? "view on site" : "last preview"
+  }
+  $("post-state").replaceChildren(
+    live
+      ? h("span", { class: "badge live" }, "live")
+      : h("span", { class: "badge" }, "draft"),
+    live
+      ? "Saving updates the live post."
+      : d.original
+        ? "Not on the site. Preview it, then publish."
+        : "New post. Save a draft, preview it, then publish."
+  )
 }
 
 /** File names in the post's folder after saving, excluding index.md. */
@@ -271,6 +317,20 @@ function imageNames(): string[] {
     .map((f) => f.path.slice(prefix.length))
     .filter((n) => n !== "index.md" && !draft!.removed.has(n))
   return [...existing, ...draft.pending.keys()]
+}
+
+/** Images the text embeds that aren't attached. */
+function missingImages(): string[] {
+  const have = new Set(imageNames())
+  return embeddedImages(field("body").value).filter((n) => !have.has(n))
+}
+
+function renderMissing() {
+  const missing = missingImages()
+  $("missing").hidden = missing.length === 0
+  $("missing-text").textContent = missing.length
+    ? `The text embeds ${missing.length === 1 ? "an image" : "images"} that ${missing.length === 1 ? "isn't" : "aren't"} attached: ${missing.join(", ")}.`
+    : ""
 }
 
 function renderImages() {
@@ -304,6 +364,7 @@ function renderImages() {
   $("images").replaceChildren(
     ...(rows.length ? rows : [h("li", { class: "muted" }, "No images.")])
   )
+  renderMissing()
 }
 
 function imageRow(name: string, preview: string | null, remove: () => void) {
@@ -330,15 +391,19 @@ function insertAtCursor(text: string) {
   body.setRangeText(`\n${text}\n`, at, body.selectionEnd ?? at, "end")
   body.focus()
   if (draft) draft.dirty = true
+  renderMissing()
 }
 
-/** Clean and add photos to the open post, pointing matching embeds at them. */
-async function addImages(files: File[]) {
-  if (!draft) return
+/**
+ * Clean and attach photos to the open post, pointing matching embeds at them.
+ * Returns a message per photo that couldn't be added.
+ */
+async function addImages(files: File[]): Promise<string[]> {
+  if (!draft) return []
   const d = draft
   const errors: string[] = []
   const taken = new Set(imageNames())
-  const named = new Map<string, File>()
+  const named: string[] = []
   for (const file of files) {
     if (!IMAGE_RE.test(file.name) || /\.gif$/i.test(file.name)) {
       errors.push(`${file.name}: only JPEG, PNG, WebP, AVIF or HEIC photos.`)
@@ -356,7 +421,7 @@ async function addImages(files: File[]) {
         preview: URL.createObjectURL(new Blob([cleaned.bytes as BlobPart])),
       })
       d.uploadedNames.set(file.name, name)
-      named.set(file.name, file)
+      named.push(file.name)
     } catch (e) {
       errors.push(`${file.name}: ${(e as Error).message}`)
     }
@@ -364,13 +429,54 @@ async function addImages(files: File[]) {
   const body = field<HTMLTextAreaElement>("body")
   body.value = linkImages(
     body.value,
-    [...named.keys()],
+    named,
     new Set(imageNames()),
     new Map(d.uploadedNames)
   ).body
-  d.dirty = true
+  if (files.length) d.dirty = true
   renderImages()
-  if (errors.length) say(errors.join("\n"), "error")
+  return errors
+}
+
+/**
+ * From a pile of files (a whole vault, say), the ones whose names match `wanted`.
+ * Several files with one name: the first wins, and it's reported.
+ */
+function pickByName(
+  wanted: string[],
+  pool: { file: File; path: string }[]
+): { found: File[]; notes: string[] } {
+  const found: File[] = []
+  const notes: string[] = []
+  for (const name of wanted) {
+    const matches = pool.filter((p) => baseName(p.path) === baseName(name))
+    if (!matches.length) continue
+    found.push(matches[0].file)
+    if (matches.length > 1)
+      notes.push(
+        `Several files are called ${baseName(name)}; used ${matches[0].path}.`
+      )
+  }
+  return { found, notes }
+}
+
+/** The user picked a folder: attach the missing images found in it. */
+async function findInFolder(files: File[]) {
+  const missing = missingImages()
+  if (!missing.length) return
+  const pool = files
+    .filter((f) => IMAGE_RE.test(f.name))
+    .map((f) => ({ file: f, path: f.webkitRelativePath || f.name }))
+    .filter((p) => !p.path.split("/").some((part) => part.startsWith(".")))
+  const { found, notes } = pickByName(missing, pool)
+  const errors = await addImages(found)
+  const still = missingImages()
+  const lines = [...notes, ...errors]
+  if (still.length)
+    lines.unshift(`Still missing, not in that folder: ${still.join(", ")}.`)
+  else
+    lines.unshift(`Found and attached ${found.map((f) => f.name).join(", ")}.`)
+  say(lines.join("\n"), still.length || errors.length ? "error" : "ok")
 }
 
 function readForm(): { front: PostFront; slug: string; body: string } {
@@ -382,15 +488,18 @@ function readForm(): { front: PostFront; slug: string; body: string } {
   if (description) front.description = description
   const tags = parseTags(field("tags").value)
   if (tags.length) front.tags = tags
-  if (field<HTMLInputElement>("draft").checked) front.draft = true
   const slug = field("slug").value.trim() || slugify(front.title)
   return { front, slug, body: stripComments(field("body").value) }
 }
 
-async function save() {
-  if (!repo || !draft) return
+type SaveAs = "draft" | "live"
+
+/** Commit the editor's contents as a draft or as a live post. Returns the commit, or null if invalid. */
+async function save(as: SaveAs): Promise<string | null> {
+  if (!repo || !draft) return null
   const d = draft
   const { front, slug, body } = readForm()
+  if (as === "draft") front.draft = true
   const errors = validateFront(front)
   if (!slug || slugify(slug) !== slug)
     errors.push(
@@ -400,15 +509,14 @@ async function save() {
     errors.push(
       `There's already a post at /${SECTION}/${slug}/. Choose another URL.`
     )
-  const have = new Set(imageNames())
-  const missing = embeddedImages(body).filter((n) => !have.has(n))
+  const missing = missingImages()
   if (missing.length)
     errors.push(
-      `The post embeds images that aren't attached: ${missing.join(", ")}. Add them under Images.`
+      `The text embeds images that aren't attached: ${missing.join(", ")}. Attach them under Images.`
     )
   if (errors.length) {
     say(errors.join("\n"), "error")
-    return
+    return null
   }
 
   const dir = `${PREFIX}${slug}/`
@@ -433,18 +541,144 @@ async function save() {
     }
   }
 
-  const verb = d.original ? "update" : "add"
+  const verb =
+    as === "live"
+      ? d.published
+        ? "update"
+        : "publish"
+      : d.published
+        ? "unpublish"
+        : d.original
+          ? "update draft"
+          : "add draft"
   const sha = await repo.commit(`post: ${verb} "${front.title}"`, changes, head)
-  d.dirty = false
   for (const img of d.pending.values()) URL.revokeObjectURL(img.preview)
   await loadPosts(sha)
-  say(
-    front.draft
-      ? `Saved "${front.title}" as a draft. It's not on the site. `
-      : `Saved "${front.title}". It goes live in a minute or two, once the deploy finishes. `,
-    "ok",
-    front.draft ? undefined : { href: liveUrl(slug), text: "Open it" }
+
+  // Carry on editing the saved post.
+  const saved = posts.find((p) => p.slug === slug)
+  if (saved) {
+    const previewed = d.previewed
+    openEditor(saved)
+    draft!.previewed = previewed
+    draft!.saved = sha
+  }
+  return sha
+}
+
+/**
+ * Wait until the deployed page at `path` was built from `sha` (or a later commit),
+ * showing progress. Returns false if it timed out or the user moved on.
+ */
+async function waitForDeploy(
+  path: string,
+  sha: string,
+  what: string
+): Promise<boolean> {
+  const generation = ++waitGeneration
+  const started = Date.now()
+  while (Date.now() - started < DEPLOY_TIMEOUT_MS) {
+    if (generation !== waitGeneration) return false
+    const seconds = Math.round((Date.now() - started) / 1000)
+    say(
+      `${what} Waiting for the deploy (usually 1–2 minutes)… ${seconds}s `,
+      "info",
+      { href: `https://github.com/${links.repo}/actions`, text: "watch it" }
+    )
+    try {
+      const res = await fetch(`${path}?v=${Date.now()}`, { cache: "no-store" })
+      if (res.ok) {
+        const html = await res.text()
+        const built = /<meta name="build" content="([^"]*)"/.exec(html)?.[1]
+        if (built && (built === sha || (await isAncestor(sha, built))))
+          return generation === waitGeneration
+      }
+    } catch {
+      // offline for a moment: keep trying
+    }
+    await new Promise((r) => setTimeout(r, 5000))
+  }
+  if (generation === waitGeneration)
+    say(
+      `${what} The deploy is taking longer than usual. It may have failed: `,
+      "error",
+      {
+        href: `https://github.com/${links.repo}/actions`,
+        text: "check the deploys",
+      }
+    )
+  return false
+}
+
+/** Was `older` already included when `newer` was built (a later save, say)? */
+async function isAncestor(older: string, newer: string): Promise<boolean> {
+  if (!repo || newer === "local") return false
+  try {
+    return await repo.isAncestor(older, newer)
+  } catch {
+    return false
+  }
+}
+
+async function saveDraft() {
+  if (!draft) return
+  const wasLive = draft.published
+  const sha = await save(draft.published ? "live" : "draft")
+  if (!sha || !draft?.original) return
+  if (wasLive) {
+    const path = livePath(draft.original)
+    if (await waitForDeploy(path, sha, "Saved."))
+      say("Saved and live. ", "ok", { href: path, text: "Open it" })
+  } else {
+    say("Draft saved. Preview it when you're ready.", "ok")
+  }
+}
+
+async function preview() {
+  if (!draft) return
+  let sha: string | null = draft.saved ?? head
+  // Unsaved changes (or never saved): save a draft first, so the preview shows them.
+  if (draft.dirty || !draft.original) {
+    sha = await save("draft")
+    if (!sha) return
+  }
+  const slug = draft!.original!
+  const path = previewPath(slug)
+  if (await waitForDeploy(path, sha, "Building the preview.")) {
+    draft!.previewed = sha
+    say("Preview ready. ", "ok", { href: path, text: "Open the preview" })
+  }
+}
+
+async function publish() {
+  if (!draft) return
+  const latest = draft.saved ?? head
+  const unseen = draft.dirty || !draft.original || draft.previewed !== latest
+  if (
+    unseen &&
+    !confirm(
+      draft.dirty || !draft.original
+        ? "You have changes you haven't previewed. Publish anyway?"
+        : "You haven't previewed this version. Publish anyway?"
+    )
   )
+    return
+  const sha = await save("live")
+  if (!sha || !draft?.original) return
+  const path = livePath(draft.original)
+  if (await waitForDeploy(path, sha, "Published."))
+    say("Published and live. ", "ok", { href: path, text: "Open it" })
+}
+
+async function unpublish() {
+  if (!draft?.original) return
+  if (!confirm("Take this post off the site? It stays here as a draft.")) return
+  const sha = await save("draft")
+  if (sha)
+    say(
+      "Unpublished. It's a draft again, and gone from the site after the next deploy.",
+      "ok"
+    )
 }
 
 async function remove() {
@@ -453,7 +687,7 @@ async function remove() {
   if (
     !post ||
     !confirm(
-      `Delete "${post.front.title}" and its images? This removes it from the site.`
+      `Delete "${post.front.title}" and its images? This can't be undone here.`
     )
   )
     return
@@ -468,30 +702,81 @@ async function remove() {
   )
   draft = null
   await loadPosts(sha)
-  say(
-    `Deleted "${post.front.title}". It's gone from the site after the next deploy.`,
-    "ok"
-  )
+  show("list")
+  say(`Deleted "${post.front.title}".`, "ok")
 }
 
 // --- upload -----------------------------------------------------------------------------
 
-async function upload(files: File[]) {
+interface Dropped {
+  /** Files dropped or picked directly: the note and any photos. */
+  direct: File[]
+  /** Images inside dropped folders: searched for the note's embeds only. */
+  pool: { file: File; path: string }[]
+}
+
+/** Read a drop, walking into folders. Entries must be taken before the first await. */
+async function readDrop(entries: FileSystemEntry[]): Promise<Dropped> {
+  const out: Dropped = { direct: [], pool: [] }
+  const file = (e: FileSystemFileEntry) =>
+    new Promise<File>((resolve, reject) => e.file(resolve, reject))
+  const children = async (dir: FileSystemDirectoryEntry) => {
+    const reader = dir.createReader()
+    const all: FileSystemEntry[] = []
+    for (;;) {
+      const batch = await new Promise<FileSystemEntry[]>((resolve, reject) =>
+        reader.readEntries(resolve, reject)
+      )
+      if (!batch.length) return all
+      all.push(...batch)
+    }
+  }
+  const walk = async (dir: FileSystemDirectoryEntry) => {
+    for (const e of await children(dir)) {
+      if (e.name.startsWith(".")) continue // .obsidian, .trash, .git
+      if (e.isDirectory) await walk(e as FileSystemDirectoryEntry)
+      else if (IMAGE_RE.test(e.name))
+        out.pool.push({
+          file: await file(e as FileSystemFileEntry),
+          path: e.fullPath.replace(/^\//, ""),
+        })
+    }
+  }
+  for (const e of entries) {
+    if (e.isDirectory) await walk(e as FileSystemDirectoryEntry)
+    else out.direct.push(await file(e as FileSystemFileEntry))
+  }
+  return out
+}
+
+async function upload({ direct, pool }: Dropped) {
   clearSay()
-  const notes = files.filter((f) => /\.md$/i.test(f.name))
+  const notes = direct.filter((f) => /\.md$/i.test(f.name))
   if (notes.length !== 1) {
     say(
       notes.length
-        ? "Upload one note at a time, with its images."
-        : "Pick a .md note (and its images).",
+        ? "Upload one note at a time."
+        : "Include a .md note (with its photos, or your vault folder).",
       "error"
     )
     return
   }
   const note = notes[0]
-  const images = files.filter((f) => f !== note)
+  const text = await note.text()
+
+  // Which images does the note embed? Take them from the dropped photos first,
+  // then from any dropped folder.
+  const embedded = convertNote(text, note.name, []).missing
+  const directImages = direct.filter((f) => f !== note)
+  const directNames = new Set(directImages.map((f) => baseName(f.name)))
+  const fromPool = pickByName(
+    embedded.filter((n) => !directNames.has(baseName(n))),
+    pool
+  )
+  const images = [...directImages, ...fromPool.found]
+
   const converted = convertNote(
-    await note.text(),
+    text,
     note.name,
     images.map((f) => f.name)
   )
@@ -499,16 +784,25 @@ async function upload(files: File[]) {
   if (
     existing &&
     !confirm(
-      `There's already a post at /${SECTION}/${converted.slug}/ ("${existing.front.title}"). Replace it with this note?`
+      `There's already a post at /${SECTION}/${converted.slug}/ ("${existing.front.title}"). Replace it with this note?` +
+        (existing.front.draft
+          ? ""
+          : " It's live: saving updates the live post.")
     )
   )
     return
 
+  // Uploads start as drafts, unless they replace a live post.
+  const front = {
+    ...converted.front,
+    draft: existing ? existing.front.draft : true,
+  }
+  if (front.draft !== true) delete front.draft
   openEditor(existing ?? null, {
     slug: converted.slug,
-    front: converted.front,
-    // Re-link below, after the images are cleaned, so names match what's attached.
-    body: convertNote(await note.text(), note.name, []).body,
+    front,
+    // Linked below, once the photos are cleaned, so names match what's attached.
+    body: convertNote(text, note.name, []).body,
   })
   if (existing) {
     // Replacing: the note's images take over the folder.
@@ -518,17 +812,21 @@ async function upload(files: File[]) {
     }
   }
   const used = images.filter((f) => converted.images.has(f.name))
-  await addImages(used)
+  const errors = await addImages(used)
   draft!.dirty = true
   renderImages()
-  const messages = [...converted.warnings]
-  if (converted.missing.length)
-    messages.push(
-      `The note embeds images you didn't upload: ${converted.missing.join(", ")}. Add them under Images before saving.`
+
+  const messages = [...converted.warnings, ...fromPool.notes, ...errors]
+  if (fromPool.found.length)
+    messages.unshift(
+      `Found ${fromPool.found.map((f) => f.name).join(", ")} in the folder.`
     )
+  const missing = missingImages()
   say(
-    `Converted "${note.name}". Check it over, then Save.${messages.length ? "\n" + messages.map((w) => `• ${w}`).join("\n") : ""}`,
-    converted.missing.length ? "error" : "info"
+    `Converted "${note.name}". Check it, then Save draft or Preview.` +
+      (messages.length ? "\n" + messages.map((w) => `• ${w}`).join("\n") : "") +
+      (missing.length ? "\n• Some images are missing: see Images below." : ""),
+    missing.length || errors.length ? "error" : "info"
   )
 }
 
@@ -553,9 +851,9 @@ function wire() {
 
   const uploadInput = $<HTMLInputElement>("upload")
   uploadInput.addEventListener("change", () => {
-    const files = [...(uploadInput.files ?? [])]
+    const direct = [...(uploadInput.files ?? [])]
     uploadInput.value = ""
-    void busy(null, () => upload(files))
+    void busy(null, () => upload({ direct, pool: [] }))
   })
   const drop = $("dropzone")
   drop.addEventListener("dragover", (e) => {
@@ -566,19 +864,39 @@ function wire() {
   drop.addEventListener("drop", (e) => {
     e.preventDefault()
     drop.classList.remove("over")
-    void busy(null, () => upload([...(e.dataTransfer?.files ?? [])]))
+    // The drop's items are only readable during this event: grab them now.
+    const entries = [...(e.dataTransfer?.items ?? [])]
+      .map((i) => i.webkitGetAsEntry?.())
+      .filter((x): x is FileSystemEntry => !!x)
+    const files = [...(e.dataTransfer?.files ?? [])]
+    void busy(null, async () =>
+      upload(
+        entries.length ? await readDrop(entries) : { direct: files, pool: [] }
+      )
+    )
   })
 
   const imageInput = $<HTMLInputElement>("add-images")
   imageInput.addEventListener("change", () => {
     const files = [...(imageInput.files ?? [])]
     imageInput.value = ""
-    void busy(null, () => addImages(files))
+    void busy(null, async () => {
+      const errors = await addImages(files)
+      if (errors.length) say(errors.join("\n"), "error")
+    })
+  })
+  const folderInput = $<HTMLInputElement>("find-folder")
+  folderInput.webkitdirectory = true // pick a folder, not files
+  folderInput.addEventListener("change", () => {
+    const files = [...(folderInput.files ?? [])]
+    folderInput.value = ""
+    void busy(null, () => findInFolder(files))
   })
 
   $("editor-form").addEventListener("input", () => {
     if (draft) draft.dirty = true
   })
+  $("body").addEventListener("input", renderMissing)
   $("title").addEventListener("input", () => {
     // New posts: the URL follows the title until it's edited by hand.
     const slug = field("slug")
@@ -590,15 +908,21 @@ function wire() {
   })
   $("editor-form").addEventListener("submit", (e) => {
     e.preventDefault()
-    void busy($("save") as HTMLButtonElement, save)
+    void busy($("save") as HTMLButtonElement, saveDraft)
   })
-  $("delete").addEventListener(
-    "click",
-    (e) => void busy(e.currentTarget as HTMLButtonElement, remove)
-  )
+  const button = (id: string, work: () => Promise<void>) =>
+    $(id).addEventListener(
+      "click",
+      (e) => void busy(e.currentTarget as HTMLButtonElement, work)
+    )
+  button("preview", preview)
+  button("publish", publish)
+  button("unpublish", unpublish)
+  button("delete", remove)
   $("cancel").addEventListener("click", () => {
     if (draft?.dirty && !confirm("Discard your changes?")) return
     draft = null
+    waitGeneration++
     clearSay()
     show("list")
   })

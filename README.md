@@ -17,22 +17,35 @@ talks to GitHub directly, and every save is one commit on `main`, which deploys 
 
 The token stays in your browser (only sent to GitHub). Tick "remember on this device" to skip signing in next time.
 
-**What it does**
+**How posts go live: draft → preview → publish**
 
-- **Upload from Obsidian:** drop a note (`.md`) and its photos. It keeps the public properties (title, date,
-  description, tags, draft, slug), drops the rest, removes `%% comments %%`, reads the date from your header line,
-  and renames photos to clean names. You review it in the editor before saving.
-- **New post / edit:** title, date, URL, description, tags, draft, the text (Markdown + Obsidian syntax), images.
-  Changing the URL of a published post moves it.
-- **Delete:** removes the post and its images.
-- **Photos** are resized to at most 2400px and re-encoded in the browser, which drops all metadata (including GPS),
-  then checked byte by byte before upload. CI checks again before deploying. HEIC only works from Safari.
+1. **New post** or **Upload from Obsidian**: every post starts as a draft. **Save draft** commits it; it's not on
+   the site.
+2. **Preview** saves any changes, waits for the deploy (usually 1–2 minutes), then links to
+   `/preview/<post>/`: the post exactly as it will look when published.
+3. **Publish** makes it live at `/blog/<post>/`. If you haven't previewed the latest version, it asks first.
+
+A live post has **Save** (updates the live post straight away) and **Unpublish** (back to a draft).
+**Delete** removes a post and its images.
+
+Preview pages aren't linked anywhere and are hidden from search engines, but they aren't secret: anyone with the
+link can open one, and drafts are in the public repo anyway. Don't put anything in a draft you wouldn't publish.
+
+**Uploading from Obsidian**
+
+- Drop a note (`.md`) together with its photos, **or together with your vault folder** (or its `assets`
+  folder): the portal finds the photos the note embeds and reads nothing else. Clicking the box picks files only.
+- If a photo is still missing, the editor says which, with **Find in a folder…** to pick your vault.
+- It keeps the public properties (title, date, description, tags, slug), drops the rest, removes
+  `%% comments %%`, reads the date from your header line, and renames photos to clean names.
+- **Photos** are resized to at most 2400px and re-encoded in the browser, which drops all metadata (including
+  GPS), then checked byte by byte before upload. CI checks again before deploying. HEIC only works from Safari.
 
 If the site changed since you opened the page (a push from your laptop, say), saving refuses and asks you to reload,
 so nothing is overwritten. The "deploys" link shows the deploy run for each save.
 
 The code is in `src/lib/admin/` (`app.ts` the UI, `convert.ts` the note conversion, `images.ts` the photo
-cleaning, `github.ts` the commits) and `src/pages/admin/index.astro`.
+cleaning, `github.ts` the commits) and `src/pages/admin/index.astro`. Previews: `src/pages/preview/`.
 
 ## Publishing from Obsidian (old way, to be removed)
 

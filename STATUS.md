@@ -5,32 +5,34 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
 
 ## Where things stand
 
-- **Live:** https://indecisid.github.io (repo `indecisid/indecisid.github.io`, public). Astro, static, no client JS.
+- **Live:** https://indecisid.github.io (repo `indecisid/indecisid.github.io`, public). Astro, static, no client JS (except `/admin/`).
 - **Built:** home page (placeholder intro), blog index + post pages, Obsidian-flavoured Markdown rendering
   (`src/lib/markdown/obsidian.ts`, 11 tests passing), image metadata check, `npm run doctor` setup check,
   CI that runs checks on PRs and deploys `main` to GitHub Pages.
-- **Deploys were failing** since `88145a9`: `npm test` passed a folder, which Node 24 (CI) can't run. Fixed in
-  `package.json` (uncommitted); verified on Node 24. Until it's pushed, the live site is from before 2026-12-06.
-- **Admin portal committed (`5e5971b`), not yet tried for real** (2026-12-06): `/admin/`, code in `src/lib/admin/`.
-  Sign in with a fine-grained GitHub token; upload Obsidian notes, create/edit/delete posts, photos cleaned in
-  the browser. 27 tests pass (conversion, metadata detection, commits against a fake GitHub); photo cleaning
-  verified in headless Firefox. Never exercised against the real repo: the first real save is Sid's.
-- Everything up to `39f6abf` is committed and pushed. The blog has no published posts yet (test posts are drafts).
+- **Admin portal live** at https://indecisid.github.io/admin/ and working (Sid tested 2026-12-06). Code in
+  `src/lib/admin/`. Uncommitted on top (2026-12-06): draft → preview → publish flow, preview pages at
+  `/preview/<slug>/`, finding embedded images in a dropped/picked vault folder. 28 unit tests + an end-to-end run
+  in headless Firefox with a fake GitHub (script kept outside the repo; see Log) all pass.
+- Everything up to `2314415` is committed and pushed. The blog has no published posts yet (test posts are drafts).
 
 ## Next up
 
-1. Sid: push the test-command fix and check the deploy goes green. Then make a token (README → Admin portal), and try it for real: one new post, one
-   Obsidian upload with a photo, one edit, one delete. Fix whatever breaks.
-2. Once that works, delete the Obsidian publish flow: `scripts/publish.ts`, `scripts/publish-shortcut.sh`,
-   the Ctrl+Alt+P GNOME shortcut, the `publish` npm script and its README section. Until then, don't use both:
-   publish.ts deletes posts that aren't notes in `~/notes/site`, including portal posts.
-3. Write the home page intro: `src/pages/index.astro` has a `CHECKPOINT (Sid)` comment. Only Sid can write this.
-4. New sections, each as its own collection + layout + nav entry: movie reviews, favourite music, timeline
+1. Sid: commit + push the preview/publish work, then try it: upload the December note with the vault folder,
+   Preview, Publish. Check the deploy after the push (`gh run list`).
+2. Delete the Obsidian publish flow: `scripts/publish.ts`, `scripts/publish-shortcut.sh`, the Ctrl+Alt+P GNOME
+   shortcut, the `publish` npm script and its README section. Until then, don't use both: publish.ts deletes posts
+   that aren't notes in `~/notes/site`, including portal posts.
+3. Clean up test posts made while trying the portal (`this-is-just-a-test-man`, `eob`, the two old drafts) once
+   Sid says which to keep.
+4. Write the home page intro: `src/pages/index.astro` has a `CHECKPOINT (Sid)` comment. Only Sid can write this.
+5. New sections, each as its own collection + layout + nav entry: movie reviews, favourite music, timeline
    (professional and personal journey), and more later. The portal edits one section (`SECTION` in
    `src/lib/admin/app.ts`); add a section picker when the second section arrives.
-5. Portal nice-to-haves: preview before saving (rendering is build-time only now), uploading several notes at once.
-6. Write `DESIGN.md`: `base.css`, `BaseLayout.astro` and `publish.ts` refer to it, but it doesn't exist.
-7. Not yet supported in Markdown: Mermaid diagrams, embedding one note in another.
+6. Portal nice-to-haves: previewing changes to an already-live post before they go live (today Save on a live
+   post updates it directly); uploading several notes at once; an end-to-end test in the repo (needs a browser
+   in CI).
+7. Write `DESIGN.md`: `base.css`, `BaseLayout.astro` and `publish.ts` refer to it, but it doesn't exist.
+8. Not yet supported in Markdown: Mermaid diagrams, embedding one note in another.
 
 ## Decisions (don't re-litigate)
 
@@ -40,6 +42,9 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
 - 2026-12-06: Admin portal is Git-based, no server: a static page at `/admin/` that commits through the GitHub API
   with Sid's fine-grained token (stored only in the browser). Custom-built rather than Decap/Sveltia, because
   Obsidian upload and in-browser photo metadata stripping are the core needs.
+- 2026-12-06: Every post starts as a draft: Save draft → Preview → Publish. No draft checkbox. Previews are real
+  builds at `/preview/<slug>/` (noindex, unlisted, not secret). An in-browser preview isn't possible: the
+  Markdown renderer's browser build needs cross-origin isolation headers, which GitHub Pages can't send.
 - 2026-12-06: Must be reproducible on any machine: pin tool versions in the repo, prefer CI over the laptop,
   keep `npm run doctor` current, don't assume local paths or tools exist.
 - 2026-12-06: Domain is `indecisid.github.io` for now; root redirect set up.
@@ -54,8 +59,13 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
 
 ## Log
 
-- **2026-12-06:** CI deploys failing since `88145a9` because `node --test tests/` doesn't work on Node 24. Changed
-  to a glob; added "check on Node 24" rule to `CLAUDE.md`. Not committed.
+- **2026-12-06:** Draft → preview → publish (`src/pages/preview/`, `src/components/PostArticle.astro`, build commit
+  in `<meta name="build">` so the portal knows when a deploy has landed). Portal finds embedded images in a
+  dropped vault folder or via "Find in a folder…"; fixed image errors being hidden after upload. Wikilinks between
+  posts are now absolute URLs. Verified end-to-end in headless Firefox via WebDriver BiDi (driver lived in the
+  session scratchpad; rebuild from this description if needed). Not committed.
+- **2026-12-06** (`2314415`): CI deploys failing since `88145a9` because `node --test tests/` doesn't work on Node 24. Changed
+  to a glob; added "check on Node 24" rule to `CLAUDE.md`. Committed as `2314415`; deploy green.
 - **2026-12-06:** Built the admin portal (`src/pages/admin/`, `src/lib/admin/`, `src/styles/admin.css`,
   `tests/admin.test.ts`), moved `slugify` to `src/lib/slug.ts`, added `links.repo` to `site.ts`, README section.
   Committed by Sid as `5e5971b`. Deploy failed (see entry above).

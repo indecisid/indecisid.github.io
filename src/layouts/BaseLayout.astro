@@ -8,9 +8,18 @@ import { nav } from "../lib/site"
 interface Props {
   title: string
   description?: string
+  /** Keep this page out of search engines (draft previews). */
+  noindex?: boolean
 }
 
-const { title, description = "Sid's corner of the internet." } = Astro.props
+const {
+  title,
+  description = "Sid's corner of the internet.",
+  noindex = false,
+} = Astro.props
+// The commit this page was built from (set by GitHub Actions). The admin portal
+// reads it to know when a save has been deployed.
+const build = process.env.GITHUB_SHA ?? "local"
 const pageTitle = title === "sid" ? title : `${title} · sid`
 const current = Astro.url.pathname
 ---
@@ -25,6 +34,8 @@ const current = Astro.url.pathname
     <link rel="canonical" href={new URL(current, Astro.site)} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
+    <meta name="build" content={build} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <slot name="head" />
   </head>
   <body>

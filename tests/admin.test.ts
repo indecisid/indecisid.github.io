@@ -264,3 +264,26 @@ test("errors: a bad token gets a plain explanation", async () => {
   })
   await assert.rejects(repo.canPush(), /didn't accept the token/)
 })
+
+test("isAncestor: asks GitHub to compare the two commits", async () => {
+  const statuses: Record<string, string> = {
+    "a...b": "ahead",
+    "b...a": "behind",
+  }
+  const fetch = (async (u: string) => {
+    const key = u.split("/compare/")[1]
+    return new Response(JSON.stringify({ status: statuses[key] }), {
+      status: 200,
+    })
+  }) as unknown as typeof globalThis.fetch
+  const repo = new Repo({
+    owner: "o",
+    repo: "r",
+    branch: "main",
+    token: "t",
+    fetch,
+  })
+  assert.equal(await repo.isAncestor("a", "b"), true)
+  assert.equal(await repo.isAncestor("b", "a"), false)
+  assert.equal(await repo.isAncestor("a", "a"), true)
+})

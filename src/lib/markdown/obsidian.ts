@@ -372,7 +372,7 @@ export function transformObsidian(root: MdNode, opts: ObsidianOptions = {}) {
 
 /**
  * Options for a post stored as src/content/<section>/<slug>/index.md:
- * images sit next to it, and other posts are its section's siblings.
+ * images sit next to it, and other posts link as /<section>/<slug>/.
  */
 export function optionsForFile(file: string): ObsidianOptions {
   const postDir = path.dirname(file)
@@ -395,9 +395,9 @@ export function optionsForFile(file: string): ObsidianOptions {
         const post = path.join(contentDir, section, slug, "index.md")
         if (!fs.existsSync(post)) continue
         if (/^draft:\s*true\s*$/m.test(fs.readFileSync(post, "utf8"))) continue
-        return (
-          path.relative(postDir, path.join(contentDir, section, slug)) + "/"
-        )
+        // Absolute, so it works from the post page and its draft preview alike.
+        // The site is served at the domain root (astro.config.mjs has no base).
+        return `/${section}/${slug}/`
       }
       return null
     },

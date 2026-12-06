@@ -231,3 +231,38 @@ fieldset {
     grid-template-columns: 1fr;
   }
 }
+
+.post-state {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.post-state .badge {
+  margin-right: 0.5rem;
+}
+
+.badge.live {
+  color: #2e8b57;
+  border-color: #2e8b57;
+}
+
+.missing {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--bg) 90%, var(--fg));
+}
+
+.missing p {
+  margin-top: 0;
+}
+
+.post-list .links {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.missing .button {
+  margin-right: 0.75rem;
+}

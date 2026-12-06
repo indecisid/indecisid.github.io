@@ -1,7 +1,8 @@
 ---
-import { getCollection, render } from "astro:content"
+import { getCollection } from "astro:content"
+import PostArticle from "../../components/PostArticle.astro"
 import BlogLayout from "../../layouts/BlogLayout.astro"
-import { formatDate, url } from "../../lib/site"
+import { url } from "../../lib/site"
 
 export async function getStaticPaths() {
   const posts = await getCollection("blog", ({ data }) => !data.draft)
@@ -9,19 +10,10 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props
-const { Content } = await render(post)
 ---
 
 <BlogLayout title={post.data.title} description={post.data.description}>
-  <article>
-    <h1>{post.data.title}</h1>
-    <p class="muted">
-      <time datetime={post.data.date.toISOString()}>
-        {formatDate(post.data.date)}
-      </time>
-    </p>
-    <Content />
-  </article>
+  <PostArticle post={post} />
   <p>
     <a href={url("blog/")}>← all posts</a>
   </p>

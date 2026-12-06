@@ -122,6 +122,16 @@ export class Repo {
     return { commit, files }
   }
 
+  /** Is commit `older` part of `newer`'s history (or the same commit)? */
+  async isAncestor(older: string, newer: string): Promise<boolean> {
+    if (older === newer) return true
+    const r = await this.api<{ status: string }>(
+      "GET",
+      `/compare/${older}...${newer}`
+    )
+    return r.status === "ahead" || r.status === "identical"
+  }
+
   async readBytes(sha: string): Promise<Uint8Array> {
     const blob = await this.api<{ content: string }>("GET", `/git/blobs/${sha}`)
     return fromBase64(blob.content)

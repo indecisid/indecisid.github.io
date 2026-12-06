@@ -1,0 +1,30 @@
+---
+// Draft previews: /preview/<slug>/ shows a draft exactly as it will look once
+// published. Not linked anywhere and kept out of search engines, but not secret:
+// drafts are in the public repo anyway. The admin portal links here.
+import { getCollection } from "astro:content"
+import PostArticle from "../../components/PostArticle.astro"
+import BlogLayout from "../../layouts/BlogLayout.astro"
+
+export async function getStaticPaths() {
+  const drafts = await getCollection("blog", ({ data }) => data.draft)
+  return drafts.map((post) => ({ params: { slug: post.id }, props: { post } }))
+}
+
+const { post } = Astro.props
+---
+
+<BlogLayout title={`Preview: ${post.data.title}`} noindex>
+  <p class="preview-banner">Draft preview. Not published.</p>
+  <PostArticle post={post} />
+</BlogLayout>
+
+<style>
+  .preview-banner {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px dashed var(--accent);
+    color: var(--accent);
+  }
+</style>
