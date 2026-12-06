@@ -3,6 +3,7 @@ description: Every Obsidian markdown feature, to check how each one renders.
 tags: [test, markdown]
 title: Obsidian Markdown Test
 date: 2026-12-06
+draft: true
 ---
 Intro paragraph. The date above should be parsed from the header line and removed.
 

@@ -13,14 +13,20 @@ This file and STATUS.md are the only shared memory, so:
    to "Log" (with the commit hash if committed), record new decisions and open questions. Do it without being asked.
    Keep it short: it's a handoff note, not a diary.
 3. When the user makes a decision, add it to "Decisions" so it isn't re-asked later.
-4. Commit STATUS.md together with the work it describes, when the user asks for a commit.
+4. Leave STATUS.md changes uncommitted alongside the work they describe; the user commits them together.
+
+## Git: the user commits, never Claude
+
+Never run `git commit`, `git push`, `git add`, or anything else that changes history or the remote, even if asked
+in passing. The user commits and pushes. Reading (`git status`, `git log`, `git diff`) is fine. When work is ready,
+say so and suggest a commit message.
 
 @STATUS.md
 
 ## Working here
 
-- Node comes from nvm, which non-interactive shells don't load. Run commands as
-  `. ~/.nvm/nvm.sh >/dev/null && nvm use >/dev/null && npm ...`.
+- Node comes from nvm, which non-interactive shells don't load. Run commands as `. ~/.nvm/nvm.sh >/dev/null; npm ...`.
+  Don't add `nvm use`: `.nvmrc` says 24, which may not be installed; the default Node (24 or newer) is fine.
 - Before saying something works: `npm run doctor`, `npm test`, `npm run check`, and `npm run build` for page changes.
 - The repo is public. Never commit secrets, personal data, or photos with metadata.
 - No client-side JavaScript unless there's a clear reason. Plain HTML and CSS.
