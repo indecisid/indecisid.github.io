@@ -5,7 +5,6 @@ description: Every Obsidian markdown feature, to check how each one renders.
 tags:
   - test
   - markdown
-draft: true
 ---
 
 Intro paragraph. The date above should be parsed from the header line and removed.
