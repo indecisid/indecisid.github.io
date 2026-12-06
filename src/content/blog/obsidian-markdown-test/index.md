@@ -1,13 +1,14 @@
 ---
-description: Every Obsidian markdown feature, to check how each one renders.
-tags: [test, markdown]
 title: Obsidian Markdown Test
 date: 2026-12-06
+description: Every Obsidian markdown feature, to check how each one renders.
+tags:
+  - test
+  - markdown
 draft: true
 ---
-Intro paragraph. The date above should be parsed from the header line and removed.
 
-%% This Obsidian comment must not be published. %%
+Intro paragraph. The date above should be parsed from the header line and removed.
 
 ## Headings
 
@@ -18,7 +19,7 @@ Intro paragraph. The date above should be parsed from the header line and remove
 
 ## Inline formatting
 
-**bold**, *italic*, ***bold italic***, ~~strikethrough~~, `inline code`, ==highlight==, and an inline %%hidden%% comment.
+**bold**, *italic*, ***bold italic***, ~~strikethrough~~, `inline code`, ==highlight==, and an inline  comment.
 
 Escaped \*not italic\* and a line with a hard break  
 right here.
