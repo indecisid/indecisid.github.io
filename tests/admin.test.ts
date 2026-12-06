@@ -143,20 +143,6 @@ test("metadata: clean files pass", async () => {
   }
 })
 
-test("metadata: the repo's own images have no EXIF, XMP or IPTC (what CI checks)", async () => {
-  const fs = await import("node:fs/promises")
-  for (const f of ["small.png", "test-photo.jpg"]) {
-    const bytes = await fs.readFile(
-      `src/content/blog/obsidian-markdown-test/${f}`
-    )
-    const found = findMetadata(new Uint8Array(bytes))
-    assert.ok(
-      !found.some((k) => ["EXIF", "XMP", "IPTC"].includes(k)),
-      `${f}: ${found}`
-    )
-  }
-})
-
 test("metadata: unknown formats are refused", () => {
   assert.throws(
     () => findMetadata(new TextEncoder().encode("<svg></svg>")),

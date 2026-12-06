@@ -9,30 +9,26 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
 - **Built:** home page (placeholder intro), blog index + post pages, Obsidian-flavoured Markdown rendering
   (`src/lib/markdown/obsidian.ts`, 11 tests passing), image metadata check, `npm run doctor` setup check,
   CI that runs checks on PRs and deploys `main` to GitHub Pages.
-- **Admin portal live** at https://indecisid.github.io/admin/ and working (Sid tested 2026-12-06). Code in
-  `src/lib/admin/`. Uncommitted on top (2026-12-06): draft → preview → publish flow, preview pages at
+- **Admin portal live** at https://indecisid.github.io/admin/ and working (Sid tested the full draft → preview → publish flow, 2026-12-06). Code in
+  `src/lib/admin/`. Since `d11d65f` (deploy green): draft → preview → publish flow, preview pages at
   `/preview/<slug>/`, finding embedded images in a dropped/picked vault folder. 28 unit tests + an end-to-end run
   in headless Firefox with a fake GitHub (script kept outside the repo; see Log) all pass.
-- Everything up to `2314415` is committed and pushed. The blog has no published posts yet (test posts are drafts).
+- Everything up to `d11d65f` is committed and pushed. The blog is empty: all test posts deleted (uncommitted).
 
 ## Next up
 
-1. Sid: commit + push the preview/publish work, then try it: upload the December note with the vault folder,
-   Preview, Publish. Check the deploy after the push (`gh run list`).
-2. Delete the Obsidian publish flow: `scripts/publish.ts`, `scripts/publish-shortcut.sh`, the Ctrl+Alt+P GNOME
+1. Delete the Obsidian publish flow: `scripts/publish.ts`, `scripts/publish-shortcut.sh`, the Ctrl+Alt+P GNOME
    shortcut, the `publish` npm script and its README section. Until then, don't use both: publish.ts deletes posts
    that aren't notes in `~/notes/site`, including portal posts.
-3. Clean up test posts made while trying the portal (`this-is-just-a-test-man`, `eob`, the two old drafts) once
-   Sid says which to keep.
-4. Write the home page intro: `src/pages/index.astro` has a `CHECKPOINT (Sid)` comment. Only Sid can write this.
-5. New sections, each as its own collection + layout + nav entry: movie reviews, favourite music, timeline
+2. Write the home page intro: `src/pages/index.astro` has a `CHECKPOINT (Sid)` comment. Only Sid can write this.
+3. New sections, each as its own collection + layout + nav entry: movie reviews, favourite music, timeline
    (professional and personal journey), and more later. The portal edits one section (`SECTION` in
    `src/lib/admin/app.ts`); add a section picker when the second section arrives.
-6. Portal nice-to-haves: previewing changes to an already-live post before they go live (today Save on a live
+4. Portal nice-to-haves: previewing changes to an already-live post before they go live (today Save on a live
    post updates it directly); uploading several notes at once; an end-to-end test in the repo (needs a browser
    in CI).
-7. Write `DESIGN.md`: `base.css`, `BaseLayout.astro` and `publish.ts` refer to it, but it doesn't exist.
-8. Not yet supported in Markdown: Mermaid diagrams, embedding one note in another.
+5. Write `DESIGN.md`: `base.css`, `BaseLayout.astro` and `publish.ts` refer to it, but it doesn't exist.
+6. Not yet supported in Markdown: Mermaid diagrams, embedding one note in another.
 
 ## Decisions (don't re-litigate)
 
@@ -49,8 +45,8 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
   keep `npm run doctor` current, don't assume local paths or tools exist.
 - 2026-12-06: Domain is `indecisid.github.io` for now; root redirect set up.
 - 2026-12-06: Only the user commits and pushes. Claude never does.
-- 2026-12-06: The test posts `obsidian-markdown-test` and `second-post` stay in the repo as `draft: true`
-  (hidden from the site; useful for checking Markdown rendering).
+- 2026-12-06: All test posts deleted (Sid's call), including the Markdown showcase post. Rendering is covered
+  by `tests/obsidian.test.ts`.
 - The repo is public: photos must have no metadata (enforced by `npm run check:images` locally and in CI).
 
 ## Open questions
@@ -59,11 +55,14 @@ Newest first in "Log". Keep "Next up" in priority order. Dates are absolute (YYY
 
 ## Log
 
+- **2026-12-06:** Deleted test posts `eob`, `obsidian-markdown-test`, `second-post`,
+  `this-is-just-a-test-man` (and the test that read the showcase post's images). Blog is empty. Not committed.
 - **2026-12-06:** Draft → preview → publish (`src/pages/preview/`, `src/components/PostArticle.astro`, build commit
   in `<meta name="build">` so the portal knows when a deploy has landed). Portal finds embedded images in a
   dropped vault folder or via "Find in a folder…"; fixed image errors being hidden after upload. Wikilinks between
   posts are now absolute URLs. Verified end-to-end in headless Firefox via WebDriver BiDi (driver lived in the
-  session scratchpad; rebuild from this description if needed). Not committed.
+  session scratchpad; rebuild from this description if needed). Committed by Sid as `d11d65f`; deploy green.
+  Note: the portal commits straight to GitHub, so `git pull --rebase` before pushing from the laptop.
 - **2026-12-06** (`2314415`): CI deploys failing since `88145a9` because `node --test tests/` doesn't work on Node 24. Changed
   to a glob; added "check on Node 24" rule to `CLAUDE.md`. Committed as `2314415`; deploy green.
 - **2026-12-06:** Built the admin portal (`src/pages/admin/`, `src/lib/admin/`, `src/styles/admin.css`,
